@@ -1,21 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-
-/**
- * Above this width the hero copy has room to breathe, so the notch can be
- * pulled in hard and the image allowed to fill the space beside the text.
- */
-const XL_QUERY = "(min-width: 1280px)";
-
-const subscribeXl = (callback: () => void) => {
-  const query = window.matchMedia(XL_QUERY);
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-};
-
-const getXl = () => window.matchMedia(XL_QUERY).matches;
+import { useNotchGeometry } from "./use-notch-geometry";
 
 interface HeroMainPlaceholderProps {
   imageSrc: string;
@@ -28,10 +15,13 @@ interface HeroMainPlaceholderProps {
  *
  * Desktop: a 7-vertex irregular polygon with true circular-arc fillets.
  * Vertices (W = stage width, H = stage height):
- *   V1 (0.505W, 0)        V2 (W, 0)
- *   V3 (W, 0.545H)        V4 (0.680W, H)
- *   V5 (0, H)             V6 (0, 0.455H)
- *   V7 (0.505W, 0.455H)   <- concave reflex corner
+ *   V1 (0.44W, 0)        V2 (W, 0)
+ *   V3 (W, 0.545H)       V4 (0.68W, H)
+ *   V5 (0, H)            V6 (0, 0.40H)
+ *   V7 (0.44W, 0.40H)    <- concave reflex corner (notch moved up-left)
+ *
+ * On xl the notch is tightened further (0.30W, 0.42H) so the image wraps
+ * the copy and occupies the right-side dead space.
  *
  * Mobile: a plain rounded card. The clip is applied by the
  * `.hero-main-clip` utility only at >= 1024px.
@@ -47,8 +37,8 @@ export default function HeroMainPlaceholder({
 
   // On xl the notch is tightened so the image wraps the copy instead of
   // leaving a dead white quadrant to the right of the headline.
-  const notchRatio = isXl ? 0.39 : 0.505;
-  const notchHeightRatio = isXl ? 0.48 : 0.455;
+  const notchRatio = isXl ? 0.30 : 0.44;
+  const notchHeightRatio = isXl ? 0.42 : 0.40;
 
   useEffect(() => {
     const el = containerRef.current;

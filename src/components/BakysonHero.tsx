@@ -149,7 +149,7 @@ export default function BakysonHero() {
           aria-label="Industries we serve"
         >
           {/* Editorial block — lives inside the notch on desktop */}
-          <div className="relative z-20 flex w-full flex-col lg:absolute lg:left-0 lg:top-0 lg:h-[45.5%] lg:w-[50.5%] lg:pb-4 lg:pr-10 xl:h-[48%] xl:w-[39%] xl:pr-5">
+          <div className="relative z-20 flex w-full flex-col lg:absolute lg:left-0 lg:top-0 lg:h-[38%] lg:w-[40%] lg:pb-4 lg:pr-6 xl:h-[42%] xl:w-[32%] xl:pr-4">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[10px] bg-black/5 sm:h-11 sm:w-11 sm:rounded-[12px]">
                 <Image
