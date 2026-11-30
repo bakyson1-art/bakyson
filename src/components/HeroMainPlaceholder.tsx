@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useNotchGeometry } from "./use-notch-geometry";
 
@@ -36,9 +36,22 @@ export default function HeroMainPlaceholder({
   const [dims, setDims] = useState({ width: 1200, height: 680 });
   const { width: notchRatio, height: notchHeightRatio } = useNotchGeometry();
 
-  useEffect(() => {
+  const measure = () => {
     const el = containerRef.current;
     if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      setDims({ width: rect.width, height: rect.height });
+    }
+  };
+
+  // Measure synchronously before first paint so the SVG clip path
+  // (userSpaceOnUse, absolute pixels) is correct on the initial render
+  // and doesn't snap after ResizeObserver fires, which caused a layout shift.
+  useLayoutEffect(() => {
+    measure();
+    const el = containerRef.current;
+    if (!el) return undefined;
 
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
