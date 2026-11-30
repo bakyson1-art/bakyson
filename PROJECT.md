@@ -234,33 +234,42 @@ client supplied). **Do not redesign it. Do not "simplify" it. Preserve it.**
 
 ### 9.1 Required structure
 
-1. **Outer device shell** — rounded rectangle (~26–32px radius), thick black
-   border (5–6px), large soft shadow, centred on a page padding.
-2. **Top header row** — logo (left) · pill navigation (centre) · dark pill CTA
+1. **Outer device shell** — rounded rectangle (~26–32px radius), **no border**,
+   large soft shadow, centred on a `#d6dad8` canvas.
+2. **Top header row** — logo (left) · pill navigation (centred) · dark pill CTA
    with circular arrow badge (right); mobile: compact CTA + hamburger drawer.
 3. **Hero stage** — two overlapping layers:
-   - **Top-left editorial block:** logo + vertical divider + vertical name,
-     then a row: rounded thumbnail + subhead + two pill buttons + arrow button.
-   - **Main media layer:** full-stage image/video masked by an SVG `clipPath`
-     with a **notch** (top-left cut) and a **diagonal cut** (bottom-right).
-4. **Bottom-right diagonal feature card** — a separate clipped card showing a
-   close-up detail image, visually separated from the main media by a small gap.
-5. **Overlays** — centred play button; two decorative loading spinners.
-6. **Mobile fallback strip** — dark gradient card with vertical name, headline,
-   subhead, and the detail image.
+   - **Top-left editorial block inside the notch:** thumbnail chip + red dot +
+     vertical name + slide counter, then a display headline, subhead, one
+     filled red primary CTA, one underlined secondary CTA, and slide dots +
+     pause control.
+   - **Main media layer:** full-stage image masked by an SVG `clipPath` with a
+     **notch** (top-left cut) and a **diagonal cut** (bottom-right).
+4. **Bottom-right diagonal feature card** — a black triangle clipped parallel
+   to the main diagonal, showing a detail image and a short caption, separated
+   from the main media by a white gutter.
+5. **Mobile fallback** — editorial block, rounded image card, dark detail strip.
+6. **No video, no play-button overlay, no loading spinners, no download UI.**
 
 ### 9.2 Implementation rules
 
-- The two masks are computed in `computeMainMaskPath(w,h)` and
-  `computeCornerCardPath(w,h)` from the **measured stage size** via
-  `ResizeObserver`. Keep this responsive, pixel-exact approach.
-- `clipPath` is applied only at `window.innerWidth >= 1024`; mobile uses plain
-  rounded containers.
+- The main mask is computed in `HeroMainPlaceholder.tsx` from the **measured
+  stage size** via `ResizeObserver`. Keep the exact circular-arc fillets
+  (R = 34px) at all 7 vertices, including the concave reflex corner.
+- The clip is applied by the `.hero-main-clip` utility in `globals.css` only at
+  `min-width: 1024px`; mobile uses a plain 24px rounded card.
+- The detail card uses `clip-path: polygon(100% 0, 100% 100%, 0 100%)` at
+  `31.5%W × 44%H`, producing a gutter parallel to the main diagonal.
 - Stage heights: `lg:h-[660px] xl:h-[700px]`.
-- Media: silent autoplay loop (`autoPlay loop muted playsInline`) with
-  `poster={thumbnail}`.
-- Auto-advance slides every **7000 ms**; clicking the play button resets the
-  timer (`jumpTo`).
+- Media: **images only** (`mediaType: 'image'`). No video element.
+- Auto-advance slides every **7000 ms**; dots jump to a slide and reset the
+  timer; the pause control stops rotation; `prefers-reduced-motion` disables
+  auto-advance.
+- The headline is rendered at display size (`clamp(26px, 2.75vw, 36px)`). It is
+  the hero's focal point; do not remove it or shrink it back to body size.
+- Placeholder photography goes through a **true duotone** (`#hero-duotone-filter`
+  SVG `feComponentTransfer`, luminance → near-black…`#f3694f`). A flat colour
+  overlay was tried and washed the photo out; do not regress to it.
 
 ### 9.3 Content model (`src/data/heroData.ts`)
 
@@ -286,8 +295,10 @@ type HeroSlide = {
 ### 9.4 Logo rule — **HARD CONSTRAINT**
 
 - **`public/images/logo/bakyson-logo.svg` is the ONLY logo.**
-- It appears **exactly twice on the homepage**: the hero header, and the hero
-  brand lockup. That is correct — do not add more.
+- It appears **exactly once in the hero header**. The earlier "exactly two"
+  rule (header + stacked editorial lockup) was removed on 2026-11-30: the two
+  logos sat ~78px apart and read as a duplication bug. Do not re-add the
+  editorial lockup logo.
 - Never render the word "BAKYSON" as text in place of the logo.
 - The global `SiteHeader` is intentionally **hidden on `/`** (`site-header.tsx`)
   so it does not duplicate the hero's own header/logo. Do not re-enable it on
@@ -297,37 +308,33 @@ type HeroSlide = {
 
 ---
 
-## 10. Colour system — **UNRESOLVED CONFLICT (read carefully)**
+## 10. Colour system — **RESOLVED**
 
-Two palettes currently coexist. This is the single biggest source of design
-confusion; get an explicit decision before a global palette change.
+The palette conflict is resolved in favour of the client's explicit instruction:
 
-| Source | Primary | Neutrals | Status |
-|---|---|---|---|
-| `src/app/globals.css` (Tailwind v4 `@theme`) + `design-system/bakyson/MASTER.md` | **`#FF6B00`** orange | grays, `#0A0A0A` ink | Used by legacy pages, UI primitives, site nav |
-| New hero + homepage sections (client instruction in chat) | **`#f3694f`** "Vivid Red" | black / white | Used by `BakysonHero`, `About/Systems/Industries/ContactSection` |
-| Wacaco reference shell (visual) | copper `#c87d4b` | canvas `#d6dad8`, surface `#f4f5f4`, ink `#373a39`, frame `#161717` | Currently used for the hero *shell* styling |
+| Role | Value | Notes |
+|---|---|---|
+| Primary | **`#f3694f`** (Vivid Red) | CTAs, accent dot, active slide bar |
+| Ink | **`#0A0A0A`** (Black) | Body, headings, dark pills |
+| Surface | **`#FFFFFF`** / `#f4f5f4` | Page + hero shell |
+| Hero canvas | `#d6dad8` | Wacaco shell neutral, hero only |
+| Detail card | `#0A0A0A` | Dark triangle, hero only |
 
-**What the client said:**
-1. "Primary colour is Vivid Red `#f3694f`, then Black and White. I do not want to
-   see any other colour except these three."
-2. Later, when supplying the Wacaco code: "I need you to maintain this layout
-   that I had even given you codes for… Just replace the logo accordingly."
-
-**Current compromise (verified in code):** the hero keeps the Wacaco *shell*
-neutrals and uses `#f3694f` as the accent; the rest of the site still uses the
-orange tokens. **Do not unilaterally repaint the whole site.** Ask whether the
-final brand primary is `#f3694f` or `#FF6B00`, and whether the Wacaco neutrals
-are approved.
+`#FF6B00` orange is removed from the codebase. The Wacaco neutrals are confined
+to the hero shell (`#d6dad8` canvas, `#f4f5f4` shell). Do not reintroduce a
+second palette or multi-coloured section accents.
 
 ---
 
 ## 11. Media assets — PLACEHOLDERS ONLY
 
-All 18 hero assets are **temporary internet placeholders**, not brand media:
+The 12 hero images are **temporary internet placeholders**, not brand media:
 
-- 12 JPGs (thumbnails + detail) downloaded from `picsum.photos` (random photos).
-- 6 MP4s downloaded from `w3schools.com` sample clips (generic).
+- 12 JPGs (6 thumbnails + 6 detail) from `picsum.photos` (random photos).
+- They are shown through the hero duotone filter so they read as brand
+  imagery; they are still not real Bakyson media.
+- The 6 MP4 clips still exist on disk but are **no longer used**; the hero is
+  images-only per client instruction. Do not reintroduce video into the hero.
 
 **Files required (exact names):**
 
@@ -440,7 +447,8 @@ Recommended: thumbnails ~400×300 (or square), detail ~1200×800, video 1080p,
 | ISSUE-004 | `bakyson.com` used in email links (client does not own it) | Assumed domain | Removed all `bakyson.com`; replaced with placeholder `hello@bakyson.io` (**still a placeholder — needs real address**) | `6939c26` |
 | ISSUE-005 | Hero used fake/blank media | No assets supplied; needed a running build | Generated placeholders, then downloaded internet stand-ins | `7bf98b7`, `bfd1bb9` |
 | ISSUE-006 | Client said "is everything live?" confusion | Agent pushed to GitHub but never deployed | Clarified: GitHub push ≠ deployment; Vercel auto-deploy confirmed by client | n/a |
-| ISSUE-007 | Design confusion: hero styling vs site palette | Two palettes in one codebase | Documented conflict here; awaiting client decision | open |
+| ISSUE-007 | Design confusion: hero styling vs site palette | Two palettes in one codebase | Resolved: `#f3694f` + black/white; Wacaco neutrals confined to hero shell | palette pass |
+| ISSUE-008 | Hero read as broken: image split into disconnected bands, no headline, two stacked logos, clipped detail-card caption | Editorial block overflowed the 45.5%H notch; `headline` never rendered; duplicate lockup logo; caption placed in the clipped corner | Rebuilt hero editorial: display headline, one logo, dots/pause, notch-fitted spacing, black detail triangle with right-anchored caption, `#d6dad8` canvas | 2026-11-30 |
 
 ---
 
@@ -476,10 +484,12 @@ npm run build
 
 Then manually confirm:
 
-- [ ] Homepage shows exactly **two** logo instances (hero header + hero lockup).
+- [ ] Homepage hero shows exactly **one** logo instance (header only).
 - [ ] No text "BAKYSON" used as a logo anywhere.
-- [ ] Hero cycles all 6 verticals; play button resets the 7 s timer.
+- [ ] Hero cycles all 6 verticals; dots jump to a slide and the pause control stops rotation.
+- [ ] Hero headline is rendered at display size (not body size).
 - [ ] Hero masks look correct at ≥1024 px; mobile uses rounded fallbacks.
+- [ ] Detail-card caption is fully inside the triangle (not clipped by the diagonal).
 - [ ] `#systems`, `#industries`, `#contact` anchors scroll correctly.
 - [ ] Contact form posts to `/api/contact` and shows the success toast.
 - [ ] No `bakyson.com` references (`git grep -i "bakyson\.com"`).
@@ -519,7 +529,7 @@ Then manually confirm:
 
 - ✅ Keep the Wacaco/Minipresso hero layout intact.
 - ✅ Use `public/images/logo/bakyson-logo.svg` as the only logo.
-- ✅ Keep exactly two logo instances on the homepage.
+- ✅ Keep exactly one logo instance in the homepage hero (header only).
 - ✅ Keep `#systems`, `#industries`, `#contact` working.
 - ✅ Keep the 6-vertical content model in `heroData.ts`.
 - ✅ Run `npm run build` before pushing.
@@ -534,15 +544,14 @@ Then manually confirm:
 
 ## 22. Open questions for the client (blockers, in priority order)
 
-1. **Final brand palette:** is the primary `#f3694f` (and should the whole site
-   switch from `#FF6B00`), and are the Wacaco neutrals
-   (`#d6dad8`/`#f4f5f4`/`#373a39`/`#161717`) approved?
+1. ~~Final brand palette~~ — resolved: `#f3694f` + black/white; Wacaco neutrals
+   (`#d6dad8`/`#f4f5f4`) approved for the hero shell only.
 2. **Real contact email and phone** (current email is a placeholder).
 3. **Production domain** (never assume `bakyson.com`).
-4. **Real media per vertical** (6 thumbs, 6 detail images, 6 clips).
+4. **Real media per vertical** (6 thumbs, 6 detail images; video no longer used).
 5. **Verified claims** for "installations", "projects", "clients", "years".
 6. **`About` link target:** page (`/about`) or in-page (`#about`)?
-7. **Services page palette:** keep orange there or align to red?
+7. **Services page palette:** align remaining orange accents to red.
 
 ---
 

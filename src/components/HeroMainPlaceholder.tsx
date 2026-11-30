@@ -1,20 +1,34 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 interface HeroMainPlaceholderProps {
-  imageSrc?: string;
-  imageAlt?: string;
+  imageSrc: string;
+  imageAlt: string;
   cornerRadius?: number;
 }
 
+/**
+ * The hero's main media layer.
+ *
+ * Desktop: a 7-vertex irregular polygon with true circular-arc fillets.
+ * Vertices (W = stage width, H = stage height):
+ *   V1 (0.505W, 0)        V2 (W, 0)
+ *   V3 (W, 0.545H)        V4 (0.680W, H)
+ *   V5 (0, H)             V6 (0, 0.455H)
+ *   V7 (0.505W, 0.455H)   <- concave reflex corner
+ *
+ * Mobile: a plain rounded card. The clip is applied by the
+ * `.hero-main-clip` utility only at >= 1024px.
+ */
 export default function HeroMainPlaceholder({
-  imageSrc = "/images/hospitality-detail.jpg",
-  imageAlt = "Hero media",
+  imageSrc,
+  imageAlt,
   cornerRadius = 34,
 }: HeroMainPlaceholderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dims, setDims] = useState({ width: 1360, height: 680 });
+  const [dims, setDims] = useState({ width: 1200, height: 680 });
 
   useEffect(() => {
     const el = containerRef.current;
@@ -32,29 +46,26 @@ export default function HeroMainPlaceholder({
   }, []);
 
   const buildExactSvgPath = (W: number, H: number, R: number) => {
-    // Anchor coordinates matching the layout proportions
     const xNotch = W * 0.505;
     const yNotch = H * 0.455;
     const yDiagStart = H * 0.545;
     const xDiagEnd = W * 0.68;
 
-    // Diagonal vector from V3(W, yDiagStart) to V4(xDiagEnd, H)
+    // Diagonal vector V3(W, yDiagStart) -> V4(xDiagEnd, H)
     const dx = xDiagEnd - W; // negative
     const dy = H - yDiagStart; // positive
     const diagLength = Math.hypot(dx, dy);
 
-    // Unit vector along V3 -> V4
     const ux = dx / diagLength;
     const uy = dy / diagLength;
 
-    // Angle of diagonal below horizontal (radians)
     const alpha = Math.atan2(dy, Math.abs(dx));
 
-    // Exact tangent trim distances for the two oblique corners
-    const phi3 = Math.PI / 2 + alpha; // Interior angle at V3
+    // Tangent trim distances for the two oblique corners.
+    const phi3 = Math.PI / 2 + alpha;
     const d3 = R / Math.tan(phi3 / 2);
 
-    const phi4 = Math.PI - alpha; // Interior angle at V4
+    const phi4 = Math.PI - alpha;
     const d4 = R / Math.tan(phi4 / 2);
 
     // Tangent points around V3 (W, yDiagStart)
@@ -69,29 +80,20 @@ export default function HeroMainPlaceholder({
     const v4OutX = xDiagEnd - d4;
     const v4OutY = H;
 
-    // Construct closed path using true circular arcs (A R R 0 0 sweep x y)
     return [
-      // Start just after V1 (top-center convex corner)
       `M ${xNotch + R},0`,
-      // Top edge to V2
       `L ${W - R},0`,
       `A ${R},${R} 0 0 1 ${W},${R}`,
-      // Right upper edge to V3
       `L ${v3InX},${v3InY}`,
       `A ${R},${R} 0 0 1 ${v3OutX},${v3OutY}`,
-      // Oblique diagonal cut to V4
       `L ${v4InX},${v4InY}`,
       `A ${R},${R} 0 0 1 ${v4OutX},${v4OutY}`,
-      // Bottom edge to V5
       `L ${R},${H}`,
       `A ${R},${R} 0 0 1 0,${H - R}`,
-      // Left lower edge to V6
       `L 0,${yNotch + R}`,
       `A ${R},${R} 0 0 1 ${R},${yNotch}`,
-      // Horizontal shelf into concave reflex corner V7 (sweep = 0 for inward curve)
       `L ${xNotch - R},${yNotch}`,
       `A ${R},${R} 0 0 0 ${xNotch},${yNotch - R}`,
-      // Vertical shelf up to V1
       `L ${xNotch},${R}`,
       `A ${R},${R} 0 0 1 ${xNotch + R},0`,
       "Z",
@@ -99,30 +101,52 @@ export default function HeroMainPlaceholder({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-[460px] sm:h-[580px] lg:h-[680px]"
-    >
-      {/* SVG ClipPath definition (1x1 invisible, but registers clipPaths) */}
-      <svg width="1" height="1" style={{ position: "absolute", top: 0, left: 0, overflow: "hidden" }}>
+    <div ref={containerRef} className="relative h-full w-full">
+      {/* ClipPath definition. Kept at 1x1 (not 0x0) so browsers register it. */}
+      <svg
+        width="1"
+        height="1"
+        focusable="false"
+        style={{ position: "absolute", top: 0, left: 0, overflow: "hidden" }}
+      >
         <defs>
           <clipPath id="middle-hero-exact-clip" clipPathUnits="userSpaceOnUse">
             <path d={buildExactSvgPath(dims.width, dims.height, cornerRadius)} />
           </clipPath>
+
+          {/*
+            True duotone: collapse to luminance, then map it from near-black
+            to Vivid Red (#f3694f). Unlike a colour overlay this preserves the
+            full tonal range, so placeholder photos read as brand imagery.
+          */}
+          <filter id="hero-duotone-filter" colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values="0.2126 0.7152 0.0722 0 0
+                      0.2126 0.7152 0.0722 0 0
+                      0.2126 0.7152 0.0722 0 0
+                      0 0 0 1 0"
+            />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.03 0.20 0.90" />
+              <feFuncG type="table" tableValues="0.03 0.065 0.36" />
+              <feFuncB type="table" tableValues="0.03 0.05 0.26" />
+            </feComponentTransfer>
+          </filter>
         </defs>
       </svg>
 
-      {/* Clipped Image Container */}
-      <div
-        style={{ clipPath: "url(#middle-hero-exact-clip)" }}
-        className="w-full h-full overflow-hidden"
-      >
-        <img
+      <div className="hero-main-clip relative h-full w-full overflow-hidden rounded-[24px] bg-[#e7e9e8] lg:rounded-none">
+        <Image
+          key={imageSrc}
           src={imageSrc}
           alt={imageAlt}
-          className="w-full h-full object-cover object-center"
-          style={{ clipPath: "url(#middle-hero-exact-clip)" }}
+          fill
+          priority
+          sizes="(max-width: 1023px) 100vw, 60vw"
+          className="hero-duotone animate-[heroFade_700ms_ease-out] object-cover object-center"
         />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
       </div>
     </div>
   );

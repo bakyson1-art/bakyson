@@ -67,6 +67,30 @@ body {
   }
 }
 
+/* Hero media: true 7-vertex notch + diagonal mask (desktop only). */
+@media (min-width: 1024px) {
+  .hero-main-clip {
+    clip-path: url(#middle-hero-exact-clip);
+  }
+}
+
+/* Brand duotone for placeholder photography: luminance -> black/Vivid Red.
+   Defined by the `#hero-duotone-filter` SVG filter in HeroMainPlaceholder. */
+.hero-duotone {
+  filter: url(#hero-duotone-filter);
+}
+
+@keyframes heroFade {
+  from {
+    opacity: 0.35;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;

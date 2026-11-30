@@ -17,7 +17,7 @@
 | Wacaco shell neutrals (hero only) | Canvas `#d6dad8`, surface `#f4f5f4`, ink `#373a39`, frame `#161717` | ✅ Locked (hero shell only) |
 | Typography | Inter (400, 500, 600, 700) via `next/font/google` | ✅ Locked |
 | Logo asset | `public/images/logo/bakyson-logo.svg` — ONLY logo file | ✅ Locked |
-| Logo instances | Exactly 2 on homepage (hero header + hero lockup) | ✅ Locked |
+| Logo instances | Exactly 1 in the hero header (no stacked duplicate) | ✅ Locked |
 | Forbidden | Text "BAKYSON" as logo, text monograms, emoji as icons, orange `#FF6B00` | ✅ Locked |
 
 **Palette decision:** Vivid Red `#f3694f` + Black `#0A0A0A` + White `#FFFFFF`. Orange `#FF6B00` is removed from the entire codebase. Multi-colored service cards are removed.
@@ -112,35 +112,38 @@ All tokens live in `src/app/globals.css`. These are the only colours permitted i
 
 ---
 
-## 5. Hero Specification (BINDING — do not redesign)
+## 5. Hero Specification (BINDING — preserve structure)
 
-The client explicitly rejected a simplified split hero and demanded the **Wacaco / Minipresso reference layout**. Preserve it exactly.
+The client explicitly rejected a simplified split hero and demanded the **Wacaco / Minipresso reference layout**. The structure below is binding. The 2026-11-30 pass fixed the visual execution (headline scale, notch fit, logo duplication, detail-card contrast) without changing the layout concept.
 
 ### 5.1 Required structure
 
-1. **Outer device shell** — rounded rectangle (~26–32px radius), thick black border (5–6px), large soft shadow, centred on page padding.
-2. **Top header row** — logo (left) · pill navigation (centre) · dark pill CTA with circular arrow badge (right); mobile: compact CTA + hamburger drawer.
+1. **Outer device shell** — rounded rectangle (26–32px radius), **no border**, large soft shadow, centred on a `#d6dad8` canvas.
+2. **Top header row** — logo (left) · pill navigation (centred) · dark pill CTA with circular arrow badge (right); mobile: compact CTA + hamburger drawer.
 3. **Hero stage** — two overlapping layers:
-   - **Top-left editorial block:** logo + vertical divider + vertical name, then a row: rounded thumbnail + subhead + two pill buttons + arrow button.
-   - **Main media layer:** full-stage image/video masked by SVG `clipPath` with a notch (top-left cut) and diagonal cut (bottom-right).
-4. **Bottom-right diagonal feature card** — separate clipped card showing close-up detail image, visually separated by small gap.
-5. **Overlays** — centred play button; two decorative loading spinners.
-6. **Mobile fallback strip** — dark gradient card with vertical name, headline, subhead, and detail image.
+   - **Top-left editorial block inside the notch:** thumbnail chip + red dot + vertical name + slide counter, then a display headline (from `heroData.headline`), subhead, one filled red primary CTA, one underlined secondary CTA, and slide dots + pause control.
+   - **Main media layer:** full-stage image masked by SVG `clipPath` with a notch (top-left cut) and diagonal cut (bottom-right).
+4. **Bottom-right diagonal feature card** — a black triangle clipped parallel to the main diagonal, showing a detail image and a short caption, separated from the main media by a white gutter.
+5. **Mobile fallback** — editorial block, rounded image card, and a dark detail strip. No overlays.
+6. **No video, no play-button overlay, no loading spinners, no download UI.**
 
 ### 5.2 Implementation rules
 
-- Mask paths computed in `computeMainMaskPath(w,h)` and `computeCornerCardPath(w,h)` from measured stage size via `ResizeObserver`.
-- `clipPath` applied only at `window.innerWidth >= 1024`; mobile uses plain rounded containers.
+- The main mask is computed in `HeroMainPlaceholder.tsx` from the measured stage size via `ResizeObserver`; exact circular-arc fillets (R = 34px) at all 7 vertices, including the concave reflex corner.
+- The clip is applied by the `.hero-main-clip` utility in `globals.css` only at `min-width: 1024px`; mobile uses a plain 24px rounded card.
+- The detail card uses `clip-path: polygon(100% 0, 100% 100%, 0 100%)` at `31.5%W × 44%H`, creating a gutter parallel to the main diagonal.
 - Stage heights: `lg:h-[660px] xl:h-[700px]`.
-- Media: silent autoplay loop (`autoPlay loop muted playsInline`) with `poster={thumbnail}`.
-- Auto-advance slides every 7000 ms; clicking play button resets timer.
+- Media: **images only** (`mediaType: 'image'`). No video element, no play overlay, no download UI.
+- Auto-advance every 7000 ms; dots jump to a slide and reset the timer; the pause control stops rotation; `prefers-reduced-motion` disables auto-advance.
+- The headline must be rendered at display size (`clamp(26px, 2.75vw, 36px)`) — it is the hero's focal point.
+- Placeholder photography is rendered through a **true duotone** (`#hero-duotone-filter`, an SVG `feComponentTransfer` mapping luminance from near-black to `#f3694f`). This keeps random placeholder photos inside the locked palette. Do not replace it with a flat colour overlay — that washes the image out. Keep the filter when real brand media arrives only if the client wants the treatment.
 
 ### 5.3 Logo rule — HARD CONSTRAINT
 
 - `public/images/logo/bakyson-logo.svg` is the ONLY logo.
-- Appears exactly twice on homepage: hero header + hero brand lockup.
+- Appears **exactly once** in the hero header. Do **not** repeat it in the editorial lockup; the 2026-11-30 pass removed the stacked duplicate because it read as a bug.
 - Never render "BAKYSON" as text in place of the logo.
-- Global `SiteHeader` hidden on `/` to avoid duplicating hero header/logo.
+- Global `SiteHeader` hidden on `/` to avoid duplicating the hero header/logo.
 - No text monograms.
 
 ---
@@ -239,7 +242,7 @@ The client explicitly rejected a simplified split hero and demanded the **Wacaco
 - [ ] Responsive: 375px, 768px, 1024px, 1440px
 - [ ] No content hidden behind fixed navbars
 - [ ] No horizontal scroll on mobile
-- [ ] Homepage shows exactly two logo instances
+- [ ] Homepage hero shows exactly one logo instance
 - [ ] No text "BAKYSON" used as logo anywhere
 - [ ] No `#FF6B00` orange anywhere in codebase
 - [ ] Palette is Vivid Red `#f3694f` + Black `#0A0A0A` + White `#FFFFFF`
