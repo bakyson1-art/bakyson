@@ -47,9 +47,9 @@ export default function BakysonHero() {
   }
 
   return (
-    <section className="w-full bg-[#d6dad8] p-3 sm:p-6 lg:p-8">
+    <section className="w-full">
       {/* Outer device / browser shell */}
-      <div className="relative mx-auto w-full max-w-[1400px] rounded-[26px] bg-[#f4f5f4] p-4 shadow-[0_24px_70px_rgba(0,0,0,0.18)] sm:rounded-[32px] sm:p-6 lg:p-8 xl:p-10">
+      <div className="relative w-full bg-[#f4f5f4]">
         {/* Top header */}
         <header className="relative z-30 flex items-center justify-between gap-4 pb-5 lg:pb-4">
           <a
@@ -143,7 +143,7 @@ export default function BakysonHero() {
 
         {/* Hero stage */}
         <div
-          className="relative mt-1 w-full lg:h-[660px] xl:h-[700px]"
+          className="relative w-full lg:h-[660px] xl:h-[700px]"
           role="region"
           aria-roledescription="carousel"
           aria-label="Industries we serve"
