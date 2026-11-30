@@ -33,12 +33,7 @@ export default function HeroMainPlaceholder({
 }: HeroMainPlaceholderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ width: 1200, height: 680 });
-  const isXl = useSyncExternalStore(subscribeXl, getXl, () => false);
-
-  // On xl the notch is tightened so the image wraps the copy instead of
-  // leaving a dead white quadrant to the right of the headline.
-  const notchRatio = isXl ? 0.30 : 0.44;
-  const notchHeightRatio = isXl ? 0.42 : 0.40;
+  const { width: notchRatio, height: notchHeightRatio } = useNotchGeometry();
 
   useEffect(() => {
     const el = containerRef.current;
