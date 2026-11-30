@@ -149,7 +149,7 @@ export default function BakysonHero() {
           aria-label="Industries we serve"
         >
           {/* Editorial block — lives inside the notch on desktop */}
-          <div className="relative z-20 flex w-full flex-col lg:absolute lg:left-0 lg:top-0 lg:h-[45.5%] lg:w-[50.5%] lg:pb-4 lg:pr-10">
+          <div className="relative z-20 flex w-full flex-col lg:absolute lg:left-0 lg:top-0 lg:h-[45.5%] lg:w-[50.5%] lg:pb-4 lg:pr-10 xl:h-[48%] xl:w-[39%] xl:pr-5">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[10px] bg-black/5 sm:h-11 sm:w-11 sm:rounded-[12px]">
                 <Image
@@ -178,10 +178,10 @@ export default function BakysonHero() {
               {slide.subhead}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-auto">
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-auto xl:gap-x-4">
               <a
                 href="#contact"
-                className="group inline-flex h-11 items-center gap-2 rounded-full bg-[#f3694f] px-6 text-[12px] font-semibold text-[#0A0A0A] transition-colors duration-300 hover:bg-[#0A0A0A] hover:text-white"
+                className="group inline-flex h-11 items-center gap-2 rounded-full bg-[#f3694f] px-6 text-[12px] font-semibold text-[#0A0A0A] transition-colors duration-300 hover:bg-[#0A0A0A] hover:text-white xl:px-5"
               >
                 {slide.primaryCta}
                 <ArrowUpRight

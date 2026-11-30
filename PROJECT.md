@@ -260,6 +260,10 @@ client supplied). **Do not redesign it. Do not "simplify" it. Preserve it.**
   `min-width: 1024px`; mobile uses a plain 24px rounded card.
 - The detail card uses `clip-path: polygon(100% 0, 100% 100%, 0 100%)` at
   `31.5%W × 44%H`, producing a gutter parallel to the main diagonal.
+- The notch is **responsive**: `0.505W × 0.455H` below 1280px, `0.39W × 0.48H`
+  at ≥1280px. The tighter ratio exists because at desktop widths the copy is
+  narrower than the old notch, which left a dead white quadrant beside the
+  headline. The JS ratio and the `xl:w-[39%]` editorial class must match.
 - Stage heights: `lg:h-[660px] xl:h-[700px]`.
 - Media: **images only** (`mediaType: 'image'`). No video element.
 - Auto-advance slides every **7000 ms**; dots jump to a slide and reset the
@@ -449,6 +453,7 @@ Recommended: thumbnails ~400×300 (or square), detail ~1200×800, video 1080p,
 | ISSUE-006 | Client said "is everything live?" confusion | Agent pushed to GitHub but never deployed | Clarified: GitHub push ≠ deployment; Vercel auto-deploy confirmed by client | n/a |
 | ISSUE-007 | Design confusion: hero styling vs site palette | Two palettes in one codebase | Resolved: `#f3694f` + black/white; Wacaco neutrals confined to hero shell | palette pass |
 | ISSUE-008 | Hero read as broken: image split into disconnected bands, no headline, two stacked logos, clipped detail-card caption | Editorial block overflowed the 45.5%H notch; `headline` never rendered; duplicate lockup logo; caption placed in the clipped corner | Rebuilt hero editorial: display headline, one logo, dots/pause, notch-fitted spacing, black detail triangle with right-anchored caption, `#d6dad8` canvas | 2026-11-30 |
+| ISSUE-009 | Dead white quadrant beside the hero headline; image too small | The fixed 0.505W notch was sized for a wider text column than the copy uses, leaving ~267px of empty white at 1440 | Responsive notch: 0.39W × 0.48H at ≥1280px (image ~147px wider), 24px gutter, CTA row kept on one line across all six slides | 2026-11-30 |
 
 ---
 

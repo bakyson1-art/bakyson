@@ -132,6 +132,7 @@ The client explicitly rejected a simplified split hero and demanded the **Wacaco
 - The main mask is computed in `HeroMainPlaceholder.tsx` from the measured stage size via `ResizeObserver`; exact circular-arc fillets (R = 34px) at all 7 vertices, including the concave reflex corner.
 - The clip is applied by the `.hero-main-clip` utility in `globals.css` only at `min-width: 1024px`; mobile uses a plain 24px rounded card.
 - The detail card uses `clip-path: polygon(100% 0, 100% 100%, 0 100%)` at `31.5%W × 44%H`, creating a gutter parallel to the main diagonal.
+- The notch is **responsive**: `0.505W × 0.455H` below 1280px, and `0.39W × 0.48H` at ≥1280px where the copy has room and the image should fill the space beside it. The JS ratio in `HeroMainPlaceholder.tsx` and the `xl:w-[39%]` class on the editorial block must stay in sync — if they drift, the clip and the column misalign.
 - Stage heights: `lg:h-[660px] xl:h-[700px]`.
 - Media: **images only** (`mediaType: 'image'`). No video element, no play overlay, no download UI.
 - Auto-advance every 7000 ms; dots jump to a slide and reset the timer; the pause control stops rotation; `prefers-reduced-motion` disables auto-advance.

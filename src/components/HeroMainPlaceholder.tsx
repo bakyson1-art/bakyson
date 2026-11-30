@@ -1,7 +1,21 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
+
+/**
+ * Above this width the hero copy has room to breathe, so the notch can be
+ * pulled in hard and the image allowed to fill the space beside the text.
+ */
+const XL_QUERY = "(min-width: 1280px)";
+
+const subscribeXl = (callback: () => void) => {
+  const query = window.matchMedia(XL_QUERY);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+};
+
+const getXl = () => window.matchMedia(XL_QUERY).matches;
 
 interface HeroMainPlaceholderProps {
   imageSrc: string;
@@ -29,6 +43,12 @@ export default function HeroMainPlaceholder({
 }: HeroMainPlaceholderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ width: 1200, height: 680 });
+  const isXl = useSyncExternalStore(subscribeXl, getXl, () => false);
+
+  // On xl the notch is tightened so the image wraps the copy instead of
+  // leaving a dead white quadrant to the right of the headline.
+  const notchRatio = isXl ? 0.39 : 0.505;
+  const notchHeightRatio = isXl ? 0.48 : 0.455;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -46,8 +66,8 @@ export default function HeroMainPlaceholder({
   }, []);
 
   const buildExactSvgPath = (W: number, H: number, R: number) => {
-    const xNotch = W * 0.505;
-    const yNotch = H * 0.455;
+    const xNotch = W * notchRatio;
+    const yNotch = H * notchHeightRatio;
     const yDiagStart = H * 0.545;
     const xDiagEnd = W * 0.68;
 
