@@ -103,8 +103,8 @@ export default function HeroMainPlaceholder({
       ref={containerRef}
       className="relative w-full h-[460px] sm:h-[580px] lg:h-[680px]"
     >
-      {/* Hidden SVG ClipPath definition */}
-      <svg width="0" height="0" className="absolute pointer-events-none">
+      {/* SVG ClipPath definition (1x1 invisible, but registers clipPaths) */}
+      <svg width="1" height="1" style={{ position: "absolute", top: 0, left: 0, overflow: "hidden" }}>
         <defs>
           <clipPath id="middle-hero-exact-clip" clipPathUnits="userSpaceOnUse">
             <path d={buildExactSvgPath(dims.width, dims.height, cornerRadius)} />
@@ -121,6 +121,7 @@ export default function HeroMainPlaceholder({
           src={imageSrc}
           alt={imageAlt}
           className="w-full h-full object-cover object-center"
+          style={{ clipPath: "url(#middle-hero-exact-clip)" }}
         />
       </div>
     </div>
