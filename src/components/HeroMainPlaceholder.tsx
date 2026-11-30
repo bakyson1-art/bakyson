@@ -20,8 +20,9 @@ interface HeroMainPlaceholderProps {
  *   V5 (0, H)            V6 (0, 0.40H)
  *   V7 (0.44W, 0.40H)    <- concave reflex corner (notch moved up-left)
  *
- * On xl the notch is tightened further (0.30W, 0.42H) so the image wraps
- * the copy and occupies the right-side dead space.
+ * On xl the notch is tightened further (0.34W, 0.42H) so the image wraps
+ * the copy and occupies the right-side dead space, while keeping clear of
+ * the editorial text block.
  *
  * Mobile: a plain rounded card. The clip is applied by the
  * `.hero-main-clip` utility only at >= 1024px.

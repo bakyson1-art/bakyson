@@ -53,7 +53,7 @@ export function useNotchGeometry(): NotchGeometry {
   const mid = useSyncExternalStore(subscribeMid, getMid, getFalse);
   const wide = useSyncExternalStore(subscribeWide, getWide, getFalse);
 
-  if (wide) return { width: 0.30, height: 0.42, desktop };
+  if (wide) return { width: 0.34, height: 0.42, desktop };
   if (mid) return { width: 0.44, height: 0.40, desktop };
   return { width: 0.44, height: 0.40, desktop };
 }
