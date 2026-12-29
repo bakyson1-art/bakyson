@@ -7,16 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type SessionUser = {
-  name?: string | null;
+  id?: string;
   email?: string | null;
   role?: string;
 };
 
-async function getCsrfToken() {
-  const res = await fetch('/api/auth/csrf', { cache: 'no-store' });
-  if (!res.ok) throw new Error('Could not start sign in');
+async function getSession() {
+  const res = await fetch('/api/auth/me', { cache: 'no-store' });
+  if (!res.ok) return null;
   const data = await res.json();
-  return data.csrfToken as string;
+  return data?.user ?? null;
 }
 
 export default function PortalPage() {
@@ -26,9 +26,8 @@ export default function PortalPage() {
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    fetch('/api/auth/session', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => setUser(data?.user ?? null))
+    getSession()
+      .then((data) => setUser(data))
       .catch(() => setUser(null))
       .finally(() => setChecked(true));
   }, []);
@@ -43,31 +42,20 @@ export default function PortalPage() {
     const password = formData.get('password') as string;
 
     try {
-      const csrfToken = await getCsrfToken();
-      const res = await fetch('/api/auth/callback/credentials', {
+      const res = await fetch('/api/auth/signin', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          email,
-          password,
-          csrfToken,
-          callbackUrl: '/portal',
-          json: 'true',
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || data.error) {
-        throw new Error(
-          data.error === 'CredentialsSignin'
-            ? 'Invalid email or password'
-            : data.error?.message || 'Invalid email or password'
-        );
+        throw new Error(data.error || 'Invalid email or password');
       }
 
-      const session = await fetch('/api/auth/session', { cache: 'no-store' }).then((r) => r.json());
-      setUser(session?.user ?? null);
+      const session = await getSession();
+      setUser(session ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
@@ -80,11 +68,8 @@ export default function PortalPage() {
     setIsLoading(true);
 
     try {
-      const csrfToken = await getCsrfToken();
       await fetch('/api/auth/signout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ csrfToken, callbackUrl: '/portal', json: 'true' }),
       });
       setUser(null);
     } catch {

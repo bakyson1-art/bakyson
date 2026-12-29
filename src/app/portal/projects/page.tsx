@@ -1,5 +1,5 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { query } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,12 +7,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const dynamic = "force-dynamic";
 
 export default async function PortalProjectsPage() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
     notFound();
   }
 
-  const userRes = await query('SELECT id FROM users WHERE email = $1', [session.user.email]);
+  const userRes = await query('SELECT id FROM profiles WHERE email = $1', [user.email]);
   if (!userRes.rows[0]) {
     notFound();
   }
@@ -28,7 +32,7 @@ export default async function PortalProjectsPage() {
     "in-progress": "bg-yellow-100 text-yellow-700",
     completed: "bg-green-100 text-green-700",
     "on-hold": "bg-gray-100 text-gray-700",
-    cancelled: "bg-red-100 text-red-700",
+    cancelled: "bg-red-100 text-gray-700",
   };
 
   return (

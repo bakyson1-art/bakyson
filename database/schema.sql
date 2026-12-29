@@ -1,14 +1,21 @@
-CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
+-- Supabase Schema for Bakyson
+-- Run this in the Supabase SQL Editor
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- profiles table (extends auth.users)
+CREATE TABLE IF NOT EXISTS profiles (
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'user',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- projects
 CREATE TABLE IF NOT EXISTS projects (
   id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   status TEXT,
   progress INT,
@@ -19,10 +26,11 @@ CREATE TABLE IF NOT EXISTS projects (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- tickets
 CREATE TABLE IF NOT EXISTS tickets (
   id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id),
-  project_id INT REFERENCES projects(id),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  project_id INT REFERENCES projects(id) ON DELETE SET NULL,
   subject TEXT NOT NULL,
   description TEXT,
   priority TEXT,
@@ -30,6 +38,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- submissions (contact form)
 CREATE TABLE IF NOT EXISTS submissions (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
@@ -41,6 +50,7 @@ CREATE TABLE IF NOT EXISTS submissions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- job_applications (careers)
 CREATE TABLE IF NOT EXISTS job_applications (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
@@ -52,6 +62,7 @@ CREATE TABLE IF NOT EXISTS job_applications (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- newsletter_subscriptions
 CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
   id SERIAL PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
@@ -59,9 +70,10 @@ CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- activity_logs
 CREATE TABLE IF NOT EXISTS activity_logs (
   id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id),
+  user_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
   action TEXT NOT NULL,
   target_type TEXT,
   target_id INT,
@@ -69,26 +81,12 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS password_reset_tokens (
-  id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  -- Stores a SHA-256 hash of the token emailed to the user, never the raw token.
-  token TEXT NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  used BOOLEAN NOT NULL DEFAULT FALSE,
-  attempts INT NOT NULL DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
+-- Indexes
+CREATE INDEX IF NOT EXISTS idx_projects_user_id ON projects(user_id);
+CREATE INDEX IF NOT EXISTS idx_tickets_user_id ON tickets(user_id);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_user_id ON activity_logs(user_id);
 
--- Bring already-created tables up to date.
-ALTER TABLE password_reset_tokens
-  ADD COLUMN IF NOT EXISTS attempts INT NOT NULL DEFAULT 0;
-
-CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user
-  ON password_reset_tokens (user_id, used);
-
-CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_token
-  ON password_reset_tokens (token);
-
-CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires
-  ON password_reset_tokens (expires_at);
+-- Enable Realtime for tables (optional)
+-- alter table profiles enable row level security;
+-- alter table projects enable row level security;
+-- alter table tickets enable row level security;
